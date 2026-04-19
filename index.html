@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1a2f5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SMI Analyser">
+<meta name="description" content="WHO 2007 Growth Classification for Sri Lanka School Medical Inspections">
+<title>SMI Nutrition Analyser</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --nav: #1a2f5e; --nav-light: #2a4a8e; --white: #ffffff;
+    --green-bg: #eaf3de; --green-txt: #3B6D11;
+    --yellow-bg: #faeeda; --yellow-txt: #633806;
+    --red-bg: #fcebeb; --red-txt: #791F1F;
+    --severe-bg: #a32d2d; --severe-txt: #ffffff;
+    --gray-bg: #f4f6fa; --border: #e5e7eb; --muted: #888;
+    --ow-txt: #854F0B;
+  }
+  html, body { height: 100%; background: #f0f2f7; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 14px; color: #111; }
+
+  /* ── Layout ── */
+  #app { max-width: 640px; margin: 0 auto; padding: 12px 10px 60px; }
+
+  /* ── Install banner ── */
+  #install-banner { display:none; background: var(--nav); color:white; padding:10px 14px; border-radius:10px; margin-bottom:12px; font-size:12px; line-height:1.6; position:relative; }
+  #install-banner b { font-size:13px; }
+  #install-banner button { margin-top:6px; padding:6px 14px; background:white; color:var(--nav); border:none; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; }
+  #dismiss-install { position:absolute; top:8px; right:10px; background:none; border:none; color:rgba(255,255,255,0.7); font-size:18px; cursor:pointer; padding:0; }
+
+  /* ── Header ── */
+  .header { background:var(--nav); border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; align-items:center; gap:12px; }
+  .header-icon { width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,0.18); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .header-title { color:white; font-weight:700; font-size:16px; }
+  .header-sub { color:rgba(255,255,255,0.65); font-size:11px; margin-top:2px; }
+
+  /* ── Controls row ── */
+  .controls-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  label.field-label { font-size:12px; color:#555; font-weight:600; display:block; margin-bottom:5px; }
+  .sex-btns { display:flex; gap:6px; }
+  .sex-btn { flex:1; padding:9px 0; border-radius:8px; border:1.5px solid #ccc; font-size:13px; font-weight:400; background:white; color:#333; cursor:pointer; transition:.15s; }
+  .sex-btn.active { border-color:var(--nav); background:var(--nav); color:white; font-weight:600; }
+  input[type=date] { width:100%; padding:9px 10px; font-size:13px; border-radius:8px; border:1.5px solid #ccc; background:white; color:#111; appearance:none; -webkit-appearance:none; }
+
+  /* ── Notice box ── */
+  .notice { background:var(--yellow-bg); border:1px solid #EF9F27; border-radius:8px; padding:8px 12px; margin-bottom:12px; font-size:12px; color:var(--yellow-txt); line-height:1.6; }
+  .info-box { background:#e6f1fb; border:1px solid #85B7EB; border-radius:8px; padding:10px 12px; font-size:12px; color:#0C447C; line-height:1.7; }
+
+  /* ── Tabs ── */
+  .tabs { display:flex; border-radius:10px 10px 0 0; overflow:hidden; border:1.5px solid var(--border); border-bottom:none; }
+  .tab-btn { flex:1; padding:11px 4px; background:white; border:none; font-size:13px; font-weight:400; color:#666; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; border-bottom:3px solid transparent; transition:.15s; }
+  .tab-btn.active { color:var(--nav); font-weight:700; border-bottom-color:var(--nav); }
+  .tab-icon { font-size:16px; }
+  .tab-panel { border:1.5px solid var(--border); border-top:none; border-radius:0 0 10px 10px; padding:14px; margin-bottom:12px; background:white; }
+
+  /* ── Upload ── */
+  .upload-preview { border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:8px; background:#f0f0f0; }
+  .upload-preview img { width:100%; max-height:200px; object-fit:contain; display:block; }
+  .upload-info { text-align:center; padding:4px 0 6px; font-size:11px; color:#666; }
+  .btn-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .upload-btn { padding:11px 6px; border-radius:8px; border:1.5px solid #ccc; background:white; font-size:13px; color:#333; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; font-weight:500; }
+  .upload-hint { text-align:center; font-size:11px; color:#aaa; margin-bottom:8px; }
+  .status-bar { font-size:12px; color:var(--nav); background:#e6f1fb; border:1px solid #85B7EB; border-radius:8px; padding:7px 12px; margin-bottom:8px; text-align:center; }
+
+  /* ── Main button ── */
+  .main-btn { width:100%; padding:14px; border-radius:10px; border:none; background:var(--nav); color:white; font-size:15px; font-weight:700; cursor:pointer; transition:.15s; letter-spacing:.2px; }
+  .main-btn:disabled { background:#ccc; cursor:default; }
+  .main-btn:not(:disabled):active { transform:scale(0.98); }
+
+  /* ── Textarea ── */
+  textarea { width:100%; min-height:100px; padding:10px 12px; font-size:12px; border-radius:8px; border:1.5px solid #ccc; font-family:monospace; resize:vertical; color:#111; }
+
+  /* ── Error box ── */
+  .error-box { background:var(--red-bg); border:1px solid #E24B4A; border-radius:8px; padding:10px 12px; margin-top:8px; font-size:13px; color:#501313; line-height:1.6; }
+  .error-box details summary { font-size:11px; cursor:pointer; color:#a32d2d; margin-top:4px; }
+  .error-box pre { font-size:10px; white-space:pre-wrap; word-break:break-all; margin-top:4px; color:#666; max-height:100px; overflow:auto; }
+
+  /* ── Summary cards ── */
+  .summary-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .summary-card { background:var(--gray-bg); border-radius:10px; padding:10px 4px; text-align:center; }
+  .summary-val { font-size:24px; font-weight:700; }
+  .summary-lbl { font-size:10px; color:#555; margin-top:2px; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x:auto; border-radius:10px; border:1.5px solid var(--border); margin-bottom:12px; -webkit-overflow-scrolling:touch; }
+  table { width:100%; border-collapse:collapse; min-width:600px; }
+  thead tr { background:var(--nav); }
+  th { padding:8px 4px; color:white; font-weight:700; text-align:center; white-space:nowrap; font-size:10px; }
+  td { padding:6px 4px; text-align:center; border-bottom:1px solid #eee; white-space:nowrap; font-size:11px; }
+  tr.flagged { background:#fff5f5; }
+  tr.even { background:white; }
+  tr.odd  { background:#f9fafb; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .b-no     { background:var(--green-bg); color:var(--green-txt); }
+  .b-yes    { background:var(--red-bg); color:var(--red-txt); }
+  .b-severe { background:var(--severe-bg); color:var(--severe-txt); }
+  .b-ow     { background:var(--yellow-bg); color:var(--ow-txt); }
+  .b-miss   { background:#f0f0f0; color:#888; }
+
+  /* ── Legend ── */
+  .legend { background:var(--gray-bg); border-radius:8px; padding:10px 12px; font-size:11px; color:#555; line-height:1.9; }
+  .legend b { color:#333; }
+
+  /* ── Toast ── */
+  #toast { display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:white; padding:8px 20px; border-radius:20px; font-size:13px; z-index:100; white-space:nowrap; }
+
+  @media (max-width:400px) {
+    .controls-row { grid-template-columns:1fr; }
+    .summary-grid { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Install banner -->
+  <div id="install-banner">
+    <button id="dismiss-install">×</button>
+    <b>📲 Install as App</b><br>
+    Works offline · no app store needed<br>
+    <button id="install-btn">Install / Add to Home Screen</button>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2">
+        <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+        <rect x="9" y="3" width="6" height="4" rx="1"/>
+        <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header-title">SMI Nutrition Analyser</div>
+      <div class="header-sub">WHO 2007 · Sri Lanka · Ages 5–12y · Offline capable</div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-row">
+    <div>
+      <label class="field-label">Sex of students</label>
+      <div class="sex-btns">
+        <button class="sex-btn active" id="btn-M" onclick="setSex('M')">Boys</button>
+        <button class="sex-btn" id="btn-F" onclick="setSex('F')">Girls</button>
+      </div>
+    </div>
+    <div>
+      <label class="field-label">Measurement date</label>
+      <input type="date" id="mdate">
+    </div>
+  </div>
+
+  <div id="girls-notice" class="notice" style="display:none">
+    ⚠ Girls: HFA from WHO 2007 interpolated anchors. BFA uses boys reference with puberty correction. Verify borderline cases.
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-scan" onclick="showTab('scan')">
+      <span class="tab-icon">📷</span> Scan Photo
+    </button>
+    <button class="tab-btn" id="tab-paste" onclick="showTab('paste')">
+      <span class="tab-icon">📋</span> Paste Data
+    </button>
+  </div>
+
+  <!-- Scan panel -->
+  <div class="tab-panel" id="panel-scan">
+    <input type="file" id="cam-input"  accept="image/*" capture="environment" style="display:none" onchange="onFile(this)">
+    <input type="file" id="gal-input"  accept="image/*"                       style="display:none" onchange="onFile(this)">
+
+    <div id="preview-wrap" style="display:none" class="upload-preview">
+      <img id="preview-img" src="" alt="Sheet preview">
+      <div class="upload-info" id="img-info"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="upload-btn" onclick="document.getElementById('cam-input').click()">
+        <span>📷</span> Take Photo
+      </button>
+      <button class="upload-btn" onclick="document.getElementById('gal-input').click()">
+        <span>🖼</span> From Gallery
+      </button>
+    </div>
+    <div class="upload-hint" id="upload-hint">Lay sheet flat · shoot from directly above · good lighting</div>
+
+    <div id="scan-status" class="status-bar" style="display:none"></div>
+    <button class="main-btn" id="scan-btn" onclick="runScan()" disabled>Scan &amp; Analyse</button>
+    <div id="scan-err" class="error-box" style="display:none"></div>
+  </div>
+
+  <!-- Paste panel -->
+  <div class="tab-panel" id="panel-paste" style="display:none">
+    <div class="info-box" style="margin-bottom:12px">
+      <b>📱 iOS / Manual entry workflow:</b><br>
+      1. Send your SMI photo to Claude in chat<br>
+      2. Claude replies with JSON data<br>
+      3. Copy → paste below → tap Calculate
+    </div>
+    <label class="field-label">Paste JSON from Claude</label>
+    <textarea id="json-input" placeholder='[{"serial":1,"dob":"2017-03-07","height":123,"weight":19.5},...]' oninput="clearPasteErr()"></textarea>
+    <div id="paste-err" style="color:#a32d2d; font-size:12px; margin-top:4px; display:none"></div>
+    <button class="main-btn" style="margin-top:10px" onclick="runPaste()">Calculate WHO Classifications</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results" style="display:none">
+    <div class="summary-grid" id="summary"></div>
+    <div class="table-wrap"><table id="result-table"></table></div>
+    <div class="legend">
+      <b>WHO 2007 Classification Guide</b><br>
+      DOB format: YY/MM/DD → year=20YY · middle=month · last=day<br>
+      BMI = W(kg) ÷ H(m)² · Stunting: HAZ &lt; −2 SD (Severe &lt; −3)<br>
+      Wasting: BAZ &lt; −2 SD · Overweight: BAZ &gt; +1 · Obese: BAZ &gt; +2<br>
+      Missing or unclear → <b>—</b> · Flagged rows highlighted in red
+    </div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// WHO 2007 Boys HFA LMS (months 61-144)
+// ═══════════════════════════════════════════
+const B_HFA = {
+  61:[1,110.2647,0.04164],62:[1,110.8006,0.04172],63:[1,111.3338,0.04180],64:[1,111.8636,0.04187],
+  65:[1,112.3895,0.04195],66:[1,112.9110,0.04203],67:[1,113.4280,0.04211],68:[1,113.9410,0.04218],
+  69:[1,114.4500,0.04226],70:[1,114.9547,0.04234],71:[1,115.4549,0.04241],72:[1,115.9509,0.04249],
+  73:[1,116.4432,0.04257],74:[1,116.9325,0.04264],75:[1,117.4196,0.04272],76:[1,117.9046,0.04280],
+  77:[1,118.3880,0.04287],78:[1,118.8700,0.04295],79:[1,119.3508,0.04303],80:[1,119.8303,0.04311],
+  81:[1,120.3085,0.04318],82:[1,120.7853,0.04326],83:[1,121.2604,0.04334],84:[1,121.7338,0.04342],
+  85:[1,122.2053,0.04350],86:[1,122.6750,0.04358],87:[1,123.1429,0.04366],88:[1,123.6092,0.04374],
+  89:[1,124.0736,0.04382],90:[1,124.5361,0.04390],91:[1,124.9964,0.04398],92:[1,125.4545,0.04406],
+  93:[1,125.9104,0.04414],94:[1,126.3640,0.04422],95:[1,126.8156,0.04430],96:[1,127.2651,0.04438],
+  97:[1,127.7129,0.04446],98:[1,128.1590,0.04454],99:[1,128.6034,0.04462],100:[1,129.0466,0.04470],
+  101:[1,129.4887,0.04478],102:[1,129.9300,0.04487],103:[1,130.3705,0.04495],104:[1,130.8103,0.04503],
+  105:[1,131.2495,0.04511],106:[1,131.6884,0.04519],107:[1,132.1269,0.04527],108:[1,132.5652,0.04535],
+  109:[1,133.0031,0.04543],110:[1,133.4404,0.04551],111:[1,133.8770,0.04559],112:[1,134.3130,0.04566],
+  113:[1,134.7483,0.04574],114:[1,135.1829,0.04582],115:[1,135.6168,0.04589],116:[1,136.0501,0.04597],
+  117:[1,136.4829,0.04604],118:[1,136.9153,0.04612],119:[1,137.3474,0.04619],120:[1,137.7795,0.04626],
+  121:[1,138.2119,0.04633],122:[1,138.6452,0.04640],123:[1,139.0797,0.04647],124:[1,139.5158,0.04654],
+  125:[1,139.9540,0.04661],126:[1,140.3948,0.04667],127:[1,140.8387,0.04674],128:[1,141.2859,0.04680],
+  129:[1,141.7368,0.04686],130:[1,142.1916,0.04692],131:[1,142.6501,0.04698],132:[1,143.1126,0.04703],
+  133:[1,143.5795,0.04709],134:[1,144.0511,0.04714],135:[1,144.5276,0.04719],136:[1,145.0093,0.04723],
+  137:[1,145.4964,0.04728],138:[1,145.9891,0.04732],139:[1,146.4878,0.04736],140:[1,146.9927,0.04740],
+  141:[1,147.5041,0.04744],142:[1,148.0224,0.04747],143:[1,148.5478,0.04750],144:[1,149.0807,0.04753]
+};
+const B_BFA = {
+  61:[-0.7387,15.2641,0.08390],62:[-0.7621,15.2616,0.08414],63:[-0.7856,15.2604,0.08439],
+  64:[-0.8089,15.2605,0.08464],65:[-0.8322,15.2619,0.08490],66:[-0.8554,15.2645,0.08516],
+  67:[-0.8785,15.2684,0.08543],68:[-0.9015,15.2737,0.08570],69:[-0.9243,15.2801,0.08597],
+  70:[-0.9471,15.2877,0.08625],71:[-0.9697,15.2965,0.08653],72:[-0.9921,15.3062,0.08682],
+  73:[-1.0144,15.3169,0.08711],74:[-1.0365,15.3285,0.08741],75:[-1.0584,15.3408,0.08771],
+  76:[-1.0801,15.3540,0.08802],77:[-1.1017,15.3679,0.08833],78:[-1.1230,15.3825,0.08865],
+  79:[-1.1441,15.3978,0.08898],80:[-1.1649,15.4137,0.08931],81:[-1.1856,15.4302,0.08964],
+  82:[-1.2060,15.4473,0.08998],83:[-1.2261,15.4650,0.09033],84:[-1.2460,15.4832,0.09068],
+  85:[-1.2656,15.5019,0.09103],86:[-1.2849,15.5210,0.09139],87:[-1.3040,15.5407,0.09176],
+  88:[-1.3228,15.5608,0.09213],89:[-1.3414,15.5814,0.09251],90:[-1.3596,15.6023,0.09289],
+  91:[-1.3776,15.6237,0.09327],92:[-1.3953,15.6455,0.09366],93:[-1.4126,15.6677,0.09406],
+  94:[-1.4297,15.6903,0.09445],95:[-1.4464,15.7133,0.09486],96:[-1.4629,15.7368,0.09526],
+  97:[-1.4790,15.7606,0.09567],98:[-1.4947,15.7848,0.09609],99:[-1.5101,15.8094,0.09651],
+  100:[-1.5252,15.8344,0.09693],101:[-1.5399,15.8597,0.09735],102:[-1.5542,15.8855,0.09778],
+  103:[-1.5681,15.9116,0.09821],104:[-1.5817,15.9381,0.09864],105:[-1.5948,15.9651,0.09907],
+  106:[-1.6076,15.9925,0.09951],107:[-1.6199,16.0205,0.09994],108:[-1.6318,16.0490,0.10038],
+  109:[-1.6433,16.0781,0.10082],110:[-1.6544,16.1078,0.10126],111:[-1.6651,16.1381,0.10170],
+  112:[-1.6753,16.1692,0.10214],113:[-1.6851,16.2009,0.10259],114:[-1.6944,16.2333,0.10303],
+  115:[-1.7032,16.2665,0.10347],116:[-1.7116,16.3004,0.10391],117:[-1.7196,16.3351,0.10435],
+  118:[-1.7271,16.3704,0.10478],119:[-1.7341,16.4065,0.10522],120:[-1.7407,16.4433,0.10566],
+  121:[-1.7468,16.4807,0.10609],122:[-1.7525,16.5189,0.10652],123:[-1.7578,16.5578,0.10695],
+  124:[-1.7626,16.5974,0.10738],125:[-1.7670,16.6376,0.10780],126:[-1.7710,16.6786,0.10823],
+  127:[-1.7745,16.7203,0.10865],128:[-1.7777,16.7628,0.10906],129:[-1.7804,16.8059,0.10948],
+  130:[-1.7828,16.8497,0.10989],131:[-1.7847,16.8941,0.11030],132:[-1.7862,16.9392,0.11070],
+  133:[-1.7873,16.9850,0.11110],134:[-1.7881,17.0314,0.11150],135:[-1.7884,17.0784,0.11189],
+  136:[-1.7884,17.1262,0.11228],137:[-1.7880,17.1746,0.11266],138:[-1.7873,17.2236,0.11304],
+  139:[-1.7861,17.2734,0.11342],140:[-1.7846,17.3240,0.11379],141:[-1.7828,17.3752,0.11415],
+  142:[-1.7806,17.4272,0.11451],143:[-1.7780,17.4799,0.11487],144:[-1.7751,17.5334,0.11522]
+};
+
+// Girls HFA (WHO 2007 yearly anchors, interpolated monthly)
+const G_HFA_A = {61:109.65,72:115.30,84:121.00,96:126.70,108:132.40,120:138.00,132:145.00,144:150.70};
+const G_HFA = (() => {
+  const keys=[61,72,84,96,108,120,132,144], o={};
+  for(let i=0;i<keys.length-1;i++){
+    const[m0,m1]=[keys[i],keys[i+1]],[M0,M1]=[G_HFA_A[m0],G_HFA_A[m1]];
+    for(let m=m0;m<m1;m++) o[m]=[1,M0+(M1-M0)*(m-m0)/(m1-m0),(B_HFA[m]||[1,0,0.042])[2]*0.975];
+  }
+  o[144]=[1,150.70,B_HFA[144][2]*0.975]; return o;
+})();
+const G_BFA = (() => {
+  const c={120:0.4,121:0.5,122:0.5,123:0.6,124:0.6,125:0.7,126:0.7,127:0.8,128:0.8,129:0.9,130:0.9,131:1.0,132:1.1,133:1.2,134:1.3,135:1.4,136:1.5,137:1.6,138:1.7,139:1.8,140:1.9,141:2.0,142:2.1,143:2.2,144:2.3};
+  const o={};
+  for(let m=61;m<=144;m++){if(!B_BFA[m])continue;const[L,M,S]=B_BFA[m];o[m]=[L,M+(c[m]||0),S];}
+  return o;
+})();
+
+// ─── Z-score (LMS + WHO extrapolation) ───
+function lmsZ(x,L,M,S){
+  let z=L===0?Math.log(x/M)/S:((Math.pow(x/M,L)-1)/(L*S));
+  if(z>3){const s3=M*Math.pow(1+L*S*3,1/L),s2=M*Math.pow(1+L*S*2,1/L);z=3+(x-s3)/(s3-s2);}
+  else if(z<-3){const b3=Math.max(1e-9,1+L*S*-3),b2=Math.max(1e-9,1+L*S*-2);z=-3+(x-M*Math.pow(b3,1/L))/(M*Math.pow(b2,1/L)-M*Math.pow(b3,1/L));}
+  return isNaN(z)?null:+z.toFixed(2);
+}
+const calcHAZ=(h,mo,sex)=>{const t=sex==="M"?B_HFA:G_HFA;return t[mo]?lmsZ(h,...t[mo]):null;};
+const calcBAZ=(b,mo,sex)=>{const t=sex==="M"?B_BFA:G_BFA;return t[mo]?lmsZ(b,...t[mo]):null;};
+
+// ─── DOB / Age helpers ───
+function parseDOB(raw){
+  if(!raw)return null;
+  const s=String(raw).trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const d=new Date(s);return isNaN(d)?null:d;}
+  const p=s.split(/[\/\.\-\s]/).map(x=>x.trim()).filter(Boolean);
+  if(p.length!==3)return null;
+  const n=p.map(x=>parseInt(x,10));if(n.some(isNaN))return null;
+  const[a,b,c]=n;
+  if(a>=10&&a<=99&&b>=1&&b<=12&&c>=1&&c<=31)return new Date(`${2000+a}-${String(b).padStart(2,"0")}-${String(c).padStart(2,"0")}`);
+  if(a>=2000&&b>=1&&b<=12&&c>=1&&c<=31)return new Date(`${a}-${String(b).padStart(2,"0")}-${String(c).padStart(2,"0")}`);
+  return null;
+}
+function ageMo(dob,md){
+  try{const d=parseDOB(dob),m=new Date(md);if(!d||isNaN(d)||isNaN(m))return null;
+    let mo=(m.getFullYear()-d.getFullYear())*12+(m.getMonth()-d.getMonth());
+    if(m.getDate()<d.getDate())mo--;return mo>=12?mo:null;}catch{return null;}
+}
+function fmtDOB(raw){try{const d=parseDOB(raw);if(!d)return raw||"-";return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}catch{return raw||"-";}}
+function fmtAge(mo){return mo==null?"-":`${Math.floor(mo/12)}y ${mo%12}m`;}
+
+// ─── Image compression with grayscale ───
+function compressImage(dataUrl){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      let{width:w,height:h}=img;
+      const MAX=800;if(w>MAX||h>MAX){const r=Math.min(MAX/w,MAX/h);w=Math.round(w*r);h=Math.round(h*r);}
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      const ctx=cv.getContext("2d");ctx.drawImage(img,0,0,w,h);
+      const id=ctx.getImageData(0,0,w,h);
+      for(let i=0;i<id.data.length;i+=4){const g=Math.round(.299*id.data[i]+.587*id.data[i+1]+.114*id.data[i+2]);id.data[i]=id.data[i+1]=id.data[i+2]=g;}
+      ctx.putImageData(id,0,0);
+      let q=0.72,r=cv.toDataURL("image/jpeg",q);
+      while(r.length>120000&&q>0.25){q=+(q-0.07).toFixed(2);r=cv.toDataURL("image/jpeg",q);}
+      resolve(r);
+    };
+    img.onerror=reject;img.src=dataUrl;
+  });
+}
+
+// ─── API call (real browser fetch — no WKWebView issues) ───
+async function callClaude(b64){
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-20250514",max_tokens:2000,
+      messages:[{role:"user",content:[
+        {type:"image",source:{type:"base64",media_type:"image/jpeg",data:b64}},
+        {type:"text",text:`Read this Sri Lanka SMI form. DOB format: YY/MM/DD (first=year 17→2017, middle=month, last=day).
+Return ONLY JSON array: [{"serial":1,"dob":"2017-03-07","height":123,"weight":19.5}]
+Skip name column. Use null for blank/unclear. No other text.`}
+      ]}]
+    })
+  });
+  if(res.body&&res.body.getReader){
+    const reader=res.body.getReader(),dec=new TextDecoder();let txt="";
+    while(true){const{done,value}=await reader.read();if(done)break;txt+=dec.decode(value,{stream:true});}
+    return JSON.parse(txt+dec.decode());
+  }
+  return await res.json();
+}
+
+// ─── JSON extractor ───
+function extractJSON(text){
+  const fns=[
+    ()=>JSON.parse(text),
+    ()=>JSON.parse(text.replace(/```[\w]*\n?/g,"").trim()),
+    ()=>{const i=text.indexOf("["),j=text.lastIndexOf("]");if(i<0||j<=i)throw 0;return JSON.parse(text.slice(i,j+1));},
+    ()=>[...(text.matchAll(/\{[^{}]{5,400}\}/g))].map(m=>{try{const o=JSON.parse(m[0]);return("serial"in o||"height"in o)?o:null;}catch{return null;}}).filter(Boolean)
+  ];
+  for(const fn of fns){try{const v=fn();if(Array.isArray(v)&&v.length)return v;}catch{}}return null;
+}
+
+// ─── Core calculation ───
+function calcRows(extracted, mdate, sex){
+  return extracted.map(s=>{
+    const mo=s.dob?ageMo(s.dob,mdate):null;
+    const h=(typeof s.height==="number"&&s.height>50&&s.height<250)?s.height:null;
+    const w=(typeof s.weight==="number"&&s.weight>5&&s.weight<150)?s.weight:null;
+    const ok=!!(h&&w&&mo&&mo>=61&&mo<=180);
+    const bmi=ok?+(w/Math.pow(h/100,2)).toFixed(2):null;
+    const haz=ok?calcHAZ(h,mo,sex):null;
+    const baz=ok?calcBAZ(bmi,mo,sex):null;
+    return{serial:s.serial??"-",dob:fmtDOB(s.dob),mo,h,w,bmi,haz,baz};
+  });
+}
+
+// ─── Badge HTML ───
+function badge(z,type){
+  if(z===null)return`<span class="badge b-miss">—</span>`;
+  if(type==="stunt"||type==="waste"){
+    if(z<-3)return`<span class="badge b-severe">Severe</span>`;
+    if(z<-2)return`<span class="badge b-yes">Yes</span>`;
+    return`<span class="badge b-no">No</span>`;
+  }
+  if(type==="over"){
+    return z>1&&z<=2?`<span class="badge b-ow">Yes</span>`:`<span class="badge b-no">No</span>`;
+  }
+  if(type==="obese"){
+    return z>2?`<span class="badge b-yes">Yes</span>`:`<span class="badge b-no">No</span>`;
+  }
+  return"-";
+}
+
+// ─── Render results ───
+function renderResults(rows){
+  const measured=rows.filter(r=>r.haz!==null);
+  const st={
+    total:rows.length, missing:rows.length-measured.length,
+    stunted:measured.filter(r=>r.haz<-2).length,
+    wasted:measured.filter(r=>r.baz<-2).length,
+    ow:measured.filter(r=>r.baz>1&&r.baz<=2).length,
+    ob:measured.filter(r=>r.baz>2).length
+  };
+  const cards=[
+    {l:"Total",v:st.total,c:"#1a2f5e"},{l:"Missing",v:st.missing,c:"#888"},
+    {l:"Stunted",v:st.stunted,c:"#a32d2d"},{l:"Wasted",v:st.wasted,c:"#a32d2d"},
+    {l:"Overweight",v:st.ow,c:"#854F0B"},{l:"Obese",v:st.ob,c:"#a32d2d"}
+  ];
+  document.getElementById("summary").innerHTML=cards.map(x=>
+    `<div class="summary-card"><div class="summary-val" style="color:${x.c}">${x.v}</div><div class="summary-lbl">${x.l}</div></div>`
+  ).join("");
+
+  const isFlagged=r=>(r.haz!=null&&r.haz<-2)||(r.baz!=null&&(r.baz<-2||r.baz>2));
+  const thead=`<thead><tr><th>No</th><th>DOB</th><th>Age</th><th>H cm</th><th>W kg</th><th>BMI</th><th>Stunting</th><th>Wasting</th><th>Overweight</th><th>Obese</th></tr></thead>`;
+  const tbody=rows.map((r,i)=>{
+    const cls=isFlagged(r)?"flagged":i%2===0?"even":"odd";
+    return`<tr class="${cls}">
+      <td><b>${r.serial}</b></td><td>${r.dob}</td><td>${fmtAge(r.mo)}</td>
+      <td>${r.h??"-"}</td><td>${r.w??"-"}</td><td>${r.bmi??"-"}</td>
+      <td>${badge(r.haz,"stunt")}</td><td>${badge(r.baz,"waste")}</td>
+      <td>${badge(r.baz,"over")}</td><td>${badge(r.baz,"obese")}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("result-table").innerHTML=thead+`<tbody>${tbody}</tbody>`;
+  document.getElementById("results").style.display="block";
+  document.getElementById("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+// ─── UI helpers ───
+let currentSex = "M";
+function setSex(v){
+  currentSex=v;
+  document.getElementById("btn-M").classList.toggle("active",v==="M");
+  document.getElementById("btn-F").classList.toggle("active",v==="F");
+  document.getElementById("girls-notice").style.display=v==="F"?"block":"none";
+}
+
+function showTab(id){
+  document.getElementById("tab-scan").classList.toggle("active",id==="scan");
+  document.getElementById("tab-paste").classList.toggle("active",id==="paste");
+  document.getElementById("panel-scan").style.display=id==="scan"?"block":"none";
+  document.getElementById("panel-paste").style.display=id==="paste"?"block":"none";
+  document.getElementById("results").style.display="none";
+}
+
+function showStatus(msg){ const el=document.getElementById("scan-status"); el.textContent=msg; el.style.display=msg?"block":"none"; }
+function showScanErr(msg,debug){
+  const el=document.getElementById("scan-err");
+  if(!msg){el.style.display="none";return;}
+  el.innerHTML=`<b>Error:</b> ${msg}`+(debug?`<details><summary>Technical details</summary><pre>${debug}</pre></details>`:"");
+  el.style.display="block";
+}
+function clearPasteErr(){document.getElementById("paste-err").style.display="none";}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",2500);}
+
+// ─── File handling ───
+let compressedB64 = null;
+async function onFile(input){
+  const file=input.files[0]; if(!file)return;
+  showScanErr(""); showStatus("Compressing image…");
+  document.getElementById("scan-btn").disabled=true;
+  document.getElementById("results").style.display="none";
+  try{
+    const reader=new FileReader();
+    reader.onload=async ev=>{
+      document.getElementById("preview-img").src=ev.target.result;
+      document.getElementById("preview-wrap").style.display="block";
+      document.getElementById("upload-hint").style.display="none";
+      const compressed=await compressImage(ev.target.result);
+      compressedB64=compressed.split(",")[1];
+      const kb=Math.round(compressedB64.length*0.75/1024);
+      document.getElementById("img-info").textContent=`Compressed to ~${kb} KB · tap buttons to change`;
+      showStatus(`Ready (${kb} KB) — tap Scan & Analyse`);
+      document.getElementById("scan-btn").disabled=false;
+    };
+    reader.readAsDataURL(file);
+  }catch(e){showScanErr("Image error: "+e.message);showStatus("");}
+}
+
+// ─── Scan ───
+async function runScan(){
+  const mdate=document.getElementById("mdate").value;
+  if(!compressedB64||!mdate){showScanErr("Load a photo and set the measurement date.");return;}
+  document.getElementById("scan-btn").disabled=true;
+  showScanErr(""); showStatus("Sending to AI…");
+  document.getElementById("results").style.display="none";
+  try{
+    showStatus("Waiting for response…");
+    const data=await callClaude(compressedB64);
+    if(data.error){showScanErr("API error: "+(data.error.message||"unknown"));showStatus("");return;}
+    const txt=(data.content||[]).find(b=>b.type==="text")?.text||"";
+    const extracted=extractJSON(txt);
+    if(!extracted?.length){showScanErr("Could not read rows. Try better lighting, flat sheet, shoot straight down.",txt.slice(0,300));showStatus("");return;}
+    showStatus("Calculating Z-scores…");
+    const rows=calcRows(extracted,mdate,currentSex);
+    showStatus(`Done — ${rows.length} students, ${rows.filter(r=>r.haz!==null).length} with measurements`);
+    renderResults(rows);
+  }catch(e){showScanErr(e.message,e.stack?.slice(0,200)||"");showStatus("");}
+  finally{document.getElementById("scan-btn").disabled=false;}
+}
+
+// ─── Paste ───
+function runPaste(){
+  const mdate=document.getElementById("mdate").value;
+  const text=document.getElementById("json-input").value.trim();
+  const errEl=document.getElementById("paste-err");
+  errEl.style.display="none";
+  if(!text){errEl.textContent="Please paste JSON data first.";errEl.style.display="block";return;}
+  const extracted=extractJSON(text);
+  if(!extracted?.length){errEl.textContent="Could not parse the JSON. Make sure you copied the full output from Claude.";errEl.style.display="block";return;}
+  if(!mdate){errEl.textContent="Please set the measurement date.";errEl.style.display="block";return;}
+  document.getElementById("results").style.display="none";
+  const rows=calcRows(extracted,mdate,currentSex);
+  renderResults(rows);
+  toast("Calculated successfully!");
+}
+
+// ─── PWA Install ───
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById("install-banner").style.display="block";
+});
+document.getElementById("install-btn").addEventListener("click",async()=>{
+  if(deferredPrompt){await deferredPrompt.prompt();deferredPrompt=null;document.getElementById("install-banner").style.display="none";}
+  else{
+    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+    if(isIOS)toast("Tap Share → Add to Home Screen");
+    else toast("Use browser menu → Install app");
+  }
+});
+document.getElementById("dismiss-install").addEventListener("click",()=>{
+  document.getElementById("install-banner").style.display="none";
+});
+window.addEventListener("appinstalled",()=>{document.getElementById("install-banner").style.display="none";toast("App installed!");});
+
+// ─── Service Worker ───
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+// ─── Init ───
+document.getElementById("mdate").value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
