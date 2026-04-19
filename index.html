@@ -119,6 +119,27 @@
 <body>
 <div id="app">
 
+  <!-- API Key Settings -->
+  <div id="api-key-bar" style="background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#856404;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <span>🔑 <b>API Key required</b> — get yours free at <a href="https://console.anthropic.com" target="_blank" style="color:#1a2f5e">console.anthropic.com</a></span>
+      <button onclick="toggleKeyPanel()" style="padding:4px 12px;border-radius:6px;border:1px solid #ffc107;background:white;color:#856404;font-size:12px;cursor:pointer;white-space:nowrap;" id="key-toggle-btn">Enter Key</button>
+    </div>
+    <div id="key-panel" style="display:none;margin-top:10px;">
+      <div style="display:flex;gap:6px;">
+        <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." style="flex:1;padding:8px 10px;font-size:13px;border-radius:7px;border:1.5px solid #ccc;font-family:monospace;">
+        <button onclick="saveKey()" style="padding:8px 14px;border-radius:7px;border:none;background:#1a2f5e;color:white;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
+      </div>
+      <div style="margin-top:5px;font-size:11px;color:#856404;">Stored locally in your browser only. Never sent anywhere except the Anthropic API.</div>
+    </div>
+  </div>
+
+  <div id="api-key-ok" style="display:none;background:#eaf3de;border:1px solid #7cb342;border-radius:10px;padding:8px 14px;margin-bottom:12px;font-size:12px;color:#3B6D11;display:none;align-items:center;justify-content:space-between;">
+    <span>🔑 API key saved</span>
+    <button onclick="clearKey()" style="padding:3px 10px;border-radius:6px;border:1px solid #7cb342;background:white;color:#3B6D11;font-size:11px;cursor:pointer;">Change</button>
+  </div>
+
+
   <!-- Install banner -->
   <div id="install-banner">
     <button id="dismiss-install">×</button>
@@ -352,6 +373,37 @@ function compressImage(dataUrl){
   });
 }
 
+// ─── API Key management ───
+function getKey(){ return localStorage.getItem("smi_api_key")||""; }
+function saveKey(){
+  const k=document.getElementById("api-key-input").value.trim();
+  if(!k.startsWith("sk-")){alert("That doesn't look like a valid key (should start with sk-).");return;}
+  localStorage.setItem("smi_api_key",k);
+  updateKeyUI();
+  toast("API key saved!");
+}
+function clearKey(){
+  localStorage.removeItem("smi_api_key");
+  document.getElementById("api-key-input").value="";
+  updateKeyUI();
+}
+function toggleKeyPanel(){
+  const p=document.getElementById("key-panel");
+  const open=p.style.display==="block";
+  p.style.display=open?"none":"block";
+  document.getElementById("key-toggle-btn").textContent=open?"Enter Key":"Hide";
+}
+function updateKeyUI(){
+  const k=getKey();
+  const bar=document.getElementById("api-key-bar");
+  const ok=document.getElementById("api-key-ok");
+  if(k){ bar.style.display="none"; ok.style.display="flex"; }
+  else { bar.style.display="block"; ok.style.display="none"; }
+  // Hide key panel if open
+  document.getElementById("key-panel").style.display="none";
+  document.getElementById("key-toggle-btn").textContent="Enter Key";
+}
+
 // ─── API call with CORS header required for browser access ───
 async function callClaude(b64){
   const res=await fetch("https://api.anthropic.com/v1/messages",{
@@ -359,7 +411,8 @@ async function callClaude(b64){
     headers:{
       "Content-Type":"application/json",
       "anthropic-version":"2023-06-01",
-      "anthropic-dangerous-direct-browser-access":"true"
+      "anthropic-dangerous-direct-browser-access":"true",
+      "x-api-key": getKey()
     },
     body:JSON.stringify({
       model:"claude-sonnet-4-20250514",max_tokens:2000,
@@ -511,6 +564,7 @@ async function onFile(input){
 async function runScan(){
   const mdate=document.getElementById("mdate").value;
   if(!compressedB64||!mdate){showScanErr("Load a photo and set the measurement date.");return;}
+  if(!getKey()){showScanErr("Please enter your Anthropic API key first (yellow box at top).");return;}
   document.getElementById("scan-btn").disabled=true;
   showScanErr(""); showStatus("Sending to AI…");
   document.getElementById("results").style.display="none";
@@ -571,6 +625,10 @@ if("serviceWorker" in navigator){
 
 // ─── Init ───
 document.getElementById("mdate").value = new Date().toISOString().slice(0,10);
+updateKeyUI();
+// Pre-fill key input if already saved
+const _k = getKey();
+if(_k) document.getElementById("api-key-input").value = _k;
 </script>
 </body>
 </html>
