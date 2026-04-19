@@ -119,21 +119,6 @@
 <body>
 <div id="app">
 
-  <!-- API Key Settings -->
-  <div id="api-key-bar" style="background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#856404;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <span>🔑 <b>API Key required</b> — get yours free at <a href="https://console.anthropic.com" target="_blank" style="color:#1a2f5e">console.anthropic.com</a></span>
-      <button onclick="toggleKeyPanel()" style="padding:4px 12px;border-radius:6px;border:1px solid #ffc107;background:white;color:#856404;font-size:12px;cursor:pointer;white-space:nowrap;" id="key-toggle-btn">Enter Key</button>
-    </div>
-    <div id="key-panel" style="display:none;margin-top:10px;">
-      <div style="display:flex;gap:6px;">
-        <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." style="flex:1;padding:8px 10px;font-size:13px;border-radius:7px;border:1.5px solid #ccc;font-family:monospace;">
-        <button onclick="saveKey()" style="padding:8px 14px;border-radius:7px;border:none;background:#1a2f5e;color:white;font-size:13px;font-weight:600;cursor:pointer;">Save</button>
-      </div>
-      <div style="margin-top:5px;font-size:11px;color:#856404;">Stored locally in your browser only. Never sent anywhere except the Anthropic API.</div>
-    </div>
-  </div>
-
   <div id="api-key-ok" style="display:none;background:#eaf3de;border:1px solid #7cb342;border-radius:10px;padding:8px 14px;margin-bottom:12px;font-size:12px;color:#3B6D11;display:none;align-items:center;justify-content:space-between;">
     <span>🔑 API key saved</span>
     <button onclick="clearKey()" style="padding:3px 10px;border-radius:6px;border:1px solid #7cb342;background:white;color:#3B6D11;font-size:11px;cursor:pointer;">Change</button>
@@ -184,16 +169,16 @@
 
   <!-- Tabs -->
   <div class="tabs">
-    <button class="tab-btn active" id="tab-scan" onclick="showTab('scan')">
+    <button class="tab-btn" id="tab-scan" onclick="showTab('scan')">
       <span class="tab-icon">📷</span> Scan Photo
     </button>
-    <button class="tab-btn" id="tab-paste" onclick="showTab('paste')">
+    <button class="tab-btn active" id="tab-paste" onclick="showTab('paste')">
       <span class="tab-icon">📋</span> Paste Data
     </button>
   </div>
 
   <!-- Scan panel -->
-  <div class="tab-panel" id="panel-scan">
+  <div class="tab-panel" id="panel-scan" style="display:none">
     <input type="file" id="cam-input"  accept="image/*" capture="environment" style="display:none" onchange="onFile(this)">
     <input type="file" id="gal-input"  accept="image/*"                       style="display:none" onchange="onFile(this)">
 
@@ -218,17 +203,26 @@
   </div>
 
   <!-- Paste panel -->
-  <div class="tab-panel" id="panel-paste" style="display:none">
-    <div class="info-box" style="margin-bottom:12px">
-      <b>📱 iOS / Manual entry workflow:</b><br>
-      1. Send your SMI photo to Claude in chat<br>
-      2. Claude replies with JSON data<br>
-      3. Copy → paste below → tap Calculate
+  <div class="tab-panel" id="panel-paste">
+    <div style="background:#1a2f5e;border-radius:10px;padding:12px 14px;margin-bottom:12px;color:white;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:8px;">📋 How to use (FREE — no login needed)</div>
+      <div style="font-size:12px;line-height:1.8;">
+        <div style="display:flex;gap:8px;margin-bottom:4px;"><span style="background:rgba(255,255,255,0.2);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">1</span><span>Open <a href="https://claude.ai" target="_blank" style="color:#7eb8f7;font-weight:600">claude.ai</a> (free account) on your phone or PC</span></div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;"><span style="background:rgba(255,255,255,0.2);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">2</span><span>Send your SMI sheet photo and type: <i style="background:rgba(255,255,255,0.15);padding:1px 5px;border-radius:4px;">extract SMI data as JSON</i></span></div>
+        <div style="display:flex;gap:8px;margin-bottom:4px;"><span style="background:rgba(255,255,255,0.2);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">3</span><span>Claude replies with JSON — tap <b>Copy</b></span></div>
+        <div style="display:flex;gap:8px;"><span style="background:rgba(255,255,255,0.2);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">4</span><span>Paste below → tap <b>Calculate</b> → get WHO results instantly</span></div>
+      </div>
     </div>
-    <label class="field-label">Paste JSON from Claude</label>
-    <textarea id="json-input" placeholder='[{"serial":1,"dob":"2017-03-07","height":123,"weight":19.5},...]' oninput="clearPasteErr()"></textarea>
+    <div style="background:#e6f1fb;border:1px solid #85B7EB;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:#0C447C;line-height:1.6;">
+      💡 <b>Tip:</b> Bookmark <a href="https://claude.ai" target="_blank" style="color:#1a2f5e">claude.ai</a> — free tier gives ~20 messages/day. This calculation app is always free.
+    </div>
+    <label class="field-label">Step 4 — Paste JSON from Claude here</label>
+    <textarea id="json-input" placeholder='Paste the JSON that Claude gave you...
+Example:
+[{"serial":1,"dob":"2017-03-07","height":123,"weight":19.5},{"serial":2,"dob":"2017-05-12","height":119,"weight":18}]' oninput="clearPasteErr()"></textarea>
     <div id="paste-err" style="color:#a32d2d; font-size:12px; margin-top:4px; display:none"></div>
-    <button class="main-btn" style="margin-top:10px" onclick="runPaste()">Calculate WHO Classifications</button>
+    <button onclick="copyClaudePrompt()" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:1.5px solid #1a2f5e;background:white;color:#1a2f5e;font-size:13px;font-weight:600;cursor:pointer;">📋 Copy Claude Prompt to Clipboard</button>
+    <button class="main-btn" style="margin-top:8px" onclick="runPaste()">✅ Calculate WHO Classifications</button>
   </div>
 
   <!-- Results -->
@@ -371,37 +365,6 @@ function compressImage(dataUrl){
     };
     img.onerror=reject;img.src=dataUrl;
   });
-}
-
-// ─── API Key management ───
-function getKey(){ return localStorage.getItem("smi_api_key")||""; }
-function saveKey(){
-  const k=document.getElementById("api-key-input").value.trim();
-  if(!k.startsWith("sk-")){alert("That doesn't look like a valid key (should start with sk-).");return;}
-  localStorage.setItem("smi_api_key",k);
-  updateKeyUI();
-  toast("API key saved!");
-}
-function clearKey(){
-  localStorage.removeItem("smi_api_key");
-  document.getElementById("api-key-input").value="";
-  updateKeyUI();
-}
-function toggleKeyPanel(){
-  const p=document.getElementById("key-panel");
-  const open=p.style.display==="block";
-  p.style.display=open?"none":"block";
-  document.getElementById("key-toggle-btn").textContent=open?"Enter Key":"Hide";
-}
-function updateKeyUI(){
-  const k=getKey();
-  const bar=document.getElementById("api-key-bar");
-  const ok=document.getElementById("api-key-ok");
-  if(k){ bar.style.display="none"; ok.style.display="flex"; }
-  else { bar.style.display="block"; ok.style.display="none"; }
-  // Hide key panel if open
-  document.getElementById("key-panel").style.display="none";
-  document.getElementById("key-toggle-btn").textContent="Enter Key";
 }
 
 // ─── API call with CORS header required for browser access ───
@@ -564,7 +527,6 @@ async function onFile(input){
 async function runScan(){
   const mdate=document.getElementById("mdate").value;
   if(!compressedB64||!mdate){showScanErr("Load a photo and set the measurement date.");return;}
-  if(!getKey()){showScanErr("Please enter your Anthropic API key first (yellow box at top).");return;}
   document.getElementById("scan-btn").disabled=true;
   showScanErr(""); showStatus("Sending to AI…");
   document.getElementById("results").style.display="none";
@@ -625,10 +587,7 @@ if("serviceWorker" in navigator){
 
 // ─── Init ───
 document.getElementById("mdate").value = new Date().toISOString().slice(0,10);
-updateKeyUI();
-// Pre-fill key input if already saved
-const _k = getKey();
-if(_k) document.getElementById("api-key-input").value = _k;
+
 </script>
 </body>
 </html>
